@@ -17,118 +17,201 @@
     --neutron: #fde047;
     --danger: #ef4444;
   }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; min-width: 0; }
+  html, body { height: 100%; }
   body {
     margin: 0;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     background: var(--bg);
     color: var(--text);
-  }
-  header {
-    padding: 14px 20px 6px;
-    display: flex;
-    align-items: baseline;
-    gap: 14px;
-    flex-wrap: wrap;
-  }
-  h1 { margin: 0; font-size: 26px; letter-spacing: .5px; }
-  header p { margin: 0; color: var(--muted); }
-  .layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 320px;
-    gap: 16px;
-    padding: 10px 20px 20px;
-  }
-  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
-  .room-wrap {
-    position: relative;
-    background: #0a101b;
-    border: 4px solid #3a4a6b;
-    border-radius: 12px;
+    display: flex; flex-direction: column;
+    height: 100dvh;
     overflow: hidden;
   }
-  #room { display: block; width: 100%; height: auto; }
+  header {
+    padding: 8px 14px 6px;
+    display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+    flex: none;
+  }
+  h1 { margin: 0; font-size: 22px; }
+  header p { margin: 0; color: var(--muted); font-size: 14px; }
+
+  /* Whole app fits in one screen: room on the left, controls on the right */
+  .app {
+    flex: 1; min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 290px;
+    gap: 10px;
+    padding: 0 12px 12px;
+  }
+  main { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  .room-wrap {
+    position: relative; flex: 1; min-height: 160px;
+    background: #0a101b;
+    border: 3px solid #3a4a6b; border-radius: 12px;
+    overflow: hidden;
+  }
+  #room { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   #status {
-    position: absolute; top: 10px; left: 10px;
-    padding: 6px 14px; border-radius: 999px;
-    font-weight: 700; font-size: 18px;
+    position: absolute; top: 8px; left: 8px;
+    padding: 4px 12px; border-radius: 999px;
+    font-weight: 700; font-size: 16px;
     background: rgba(30, 41, 59, .85);
     transition: background .3s;
   }
   #meltdown {
-    position: absolute; inset: 0;
-    display: none;
+    position: absolute; inset: 0; display: none;
     flex-direction: column; align-items: center; justify-content: center;
-    background: rgba(127, 29, 29, .82);
-    text-align: center; padding: 20px;
+    background: rgba(127, 29, 29, .85);
+    text-align: center; padding: 16px;
   }
-  #meltdown h2 { font-size: 48px; margin: 0 0 8px; animation: blink .6s infinite alternate; }
-  #meltdown p { font-size: 18px; max-width: 460px; }
+  #meltdown h2 { font-size: clamp(28px, 5vw, 44px); margin: 0 0 6px; animation: blink .6s infinite alternate; }
+  #meltdown p { font-size: 16px; max-width: 440px; margin: 0 0 12px; }
   @keyframes blink { from { opacity: 1; } to { opacity: .35; } }
-  .bar-row {
-    display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px;
-  }
+
   button {
     font: inherit; font-weight: 700;
     border: 0; border-radius: 10px;
-    padding: 10px 16px; cursor: pointer;
+    padding: 8px 14px; cursor: pointer;
     background: #3b82f6; color: white;
+    min-height: 40px;
   }
   button:hover { filter: brightness(1.1); }
   button:active { transform: translateY(1px); }
-  #scram {
-    background: var(--danger);
-    box-shadow: 0 4px 0 #991b1b;
-    font-size: 18px; letter-spacing: 1px;
-  }
+  button:focus-visible, input:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+  #scram { background: var(--danger); box-shadow: 0 3px 0 #991b1b; letter-spacing: 1px; }
   #reset { background: #475569; }
-  .panel {
-    background: var(--panel);
-    border-radius: 12px;
-    padding: 14px 16px;
-    margin-bottom: 14px;
+  #pause { background: #334155; }
+  .bar-row { display: flex; gap: 8px; flex-wrap: wrap; flex: none; }
+  .bar-row #fire { flex: 1 1 auto; }
+
+  /* Gauges strip under the room */
+  .dash {
+    flex: none;
+    display: grid;
+    grid-template-columns: 1.15fr 1fr 1fr;
+    gap: 8px;
+    height: 118px;
   }
-  .panel h3 { margin: 0 0 10px; font-size: 16px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
-  .slider { margin-bottom: 14px; }
-  .slider label { display: flex; justify-content: space-between; font-weight: 600; }
-  .slider label span { color: var(--muted); font-weight: 500; }
-  .slider small { color: var(--muted); display: block; margin-top: 2px; }
-  input[type=range] { width: 100%; accent-color: #60a5fa; }
-  .fuel-pick { display: flex; gap: 8px; }
-  .fuel-pick button {
-    flex: 1; background: var(--panel2); color: var(--text);
-    border: 2px solid transparent; padding: 8px 6px; font-size: 14px;
+  .gauge-box {
+    background: var(--panel); border-radius: 12px; padding: 8px 12px;
+    display: flex; flex-direction: column; min-height: 0;
   }
-  .fuel-pick button.active[data-fuel=u235] { border-color: var(--u235); }
-  .fuel-pick button.active[data-fuel=pu239] { border-color: var(--pu239); }
-  .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; margin-right: 4px; }
-  #fuelInfo { color: var(--muted); font-size: 14px; margin-top: 8px; }
-  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; color: var(--muted); }
-  .gauges { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
-  .gauge-box { background: var(--panel); border-radius: 12px; padding: 10px 14px; }
-  .gauge-box h4 { margin: 0 0 6px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
-  #graph { width: 100%; height: 110px; display: block; }
-  .thermo {
-    height: 26px; border-radius: 13px; background: #0a101b; overflow: hidden; position: relative;
+  .gauge-box h4 {
+    margin: 0 0 4px; font-size: 12px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 1px; white-space: nowrap;
   }
+  .power { flex-direction: row; gap: 10px; align-items: center; }
+  .power svg { width: clamp(84px, 8vw, 120px); height: auto; max-height: 100%; flex: none; }
+  .power-read { display: flex; flex-direction: column; overflow: hidden; }
+  .power-read > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #mw { font-size: clamp(20px, 2vw, 26px); font-weight: 800; line-height: 1.05; white-space: nowrap; }
+  #mw small { font-size: 14px; font-weight: 600; color: var(--muted); }
+  #watts { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  #homes { font-size: 13px; margin-top: 4px; }
+  .graph-box { flex: 1; min-height: 0; position: relative; }
+  #graph { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: 6px; }
+  .thermo { height: 22px; border-radius: 11px; background: #0a101b; overflow: hidden; flex: none; }
   #thermoFill {
     height: 100%; width: 0%;
     background: linear-gradient(90deg, #22c55e, #eab308 55%, #ef4444 85%);
     transition: width .15s;
   }
-  #thermoText { margin-top: 6px; font-weight: 700; }
-  #tip { font-size: 16px; line-height: 1.45; }
-  #fact { font-size: 14px; line-height: 1.45; color: var(--muted); margin-top: 10px; }
-  @media (max-width: 600px) { .gauges { grid-template-columns: 1fr; } }
+  #thermoText { margin-top: 6px; font-weight: 700; font-size: 15px; }
+
+  /* Side panel */
+  aside { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; }
+  .panel { background: var(--panel); border-radius: 12px; padding: 10px 12px; flex: none; }
+  .panel h3 { margin: 0 0 6px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .fuel-pick { display: flex; gap: 6px; }
+  .fuel-pick button {
+    flex: 1; background: var(--panel2); color: var(--text);
+    border: 2px solid transparent; padding: 6px 4px; font-size: 13px;
+  }
+  .fuel-pick button.active[data-fuel=u235] { border-color: var(--u235); }
+  .fuel-pick button.active[data-fuel=pu239] { border-color: var(--pu239); }
+  .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; vertical-align: -1px; margin-right: 4px; }
+  #fuelInfo { color: var(--muted); font-size: 13px; margin-top: 6px; line-height: 1.35; }
+  .legend { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .sliders { display: grid; gap: 8px; }
+  .slider label { display: flex; justify-content: space-between; gap: 6px; font-weight: 600; font-size: 15px; }
+  .slider label span { color: var(--muted); font-weight: 500; font-size: 13px; white-space: nowrap; }
+  .slider small { color: var(--muted); display: block; font-size: 12px; line-height: 1.3; }
+  input[type=range] { width: 100%; accent-color: #60a5fa; margin: 4px 0 2px; height: 22px; }
+  .tips { flex: 1 0 auto; }
+  #tip { font-size: 14px; line-height: 1.4; }
+  #fact { font-size: 13px; line-height: 1.4; color: var(--muted); margin-top: 6px; }
+
+  /* Short screens: trim the extras so nothing needs scrolling */
+  @media (max-height: 760px) {
+    .slider small { display: none; }
+    #fact { display: none; }
+    .dash { height: 100px; }
+    header p { display: none; }
+  }
+
+
+  /* Narrower screens with the side panel: gauges go two-up, power on its own row */
+  @media (max-width: 1000px) and (min-width: 761px) {
+    .dash { grid-template-columns: 1fr 1fr; height: auto; }
+    .dash .power { grid-column: 1 / -1; height: 96px; }
+    .dash .graph-box-wrap { height: 100px; }
+  }
+
+  /* Tablets in portrait and phones: room on top, controls packed below it */
+  @media (max-width: 760px) {
+    body { height: auto; overflow: auto; }
+    .app { grid-template-columns: 1fr; }
+    main { display: contents; }
+    .room-wrap { order: 1; height: 40dvh; flex: none; }
+    .bar-row { order: 2; }
+    aside { order: 3; overflow: visible; }
+    aside .panel:nth-child(2) { order: -1; }
+    .bar-row button { padding: 6px 10px; font-size: 14px; flex: 1 1 auto; }
+    .dash { order: 4; grid-template-columns: 1fr 1fr; height: auto; }
+    .dash .power { grid-column: 1 / -1; height: 96px; }
+    .dash .graph-box-wrap { height: 110px; }
+    .sliders { grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+    .slider small { display: none; }
+    #fact { display: none; }
+    header p { display: none; }
+    .app { display: flex; flex-direction: column; }
+  }
+
+  /* How it works explainer */
+  #help { background: #7c3aed; }
+  #explain {
+    position: fixed; inset: 0; z-index: 10; display: none;
+    background: rgba(2, 6, 23, .78);
+    align-items: center; justify-content: center; padding: 12px;
+  }
+  #explain.open { display: flex; }
+  .ex-card {
+    background: var(--panel); border-radius: 16px;
+    width: min(860px, 100%); max-height: 100%; overflow-y: auto;
+    padding: 18px 22px 22px; position: relative;
+    box-shadow: 0 20px 60px rgba(0,0,0,.5);
+  }
+  .ex-card h2 { margin: 0 0 4px; font-size: 26px; }
+  .ex-card h3 { margin: 18px 0 6px; font-size: 18px; color: #fde047; }
+  .ex-card p, .ex-card li { font-size: 16px; line-height: 1.5; }
+  .ex-card ul { padding-left: 20px; margin: 6px 0; }
+  .ex-card .close { position: absolute; top: 12px; right: 12px; background: #334155; }
+  .ex-fig { background: #0a101b; border-radius: 12px; padding: 8px; margin: 10px 0; }
+  .ex-fig svg { width: 100%; height: auto; display: block; }
+  .atoms-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .atom-card { background: var(--panel2); border-radius: 12px; padding: 10px 12px; }
+  .atom-card b { font-size: 17px; }
+  .atom-card p { margin: 4px 0 0; font-size: 14px; }
 </style>
 </head>
 <body>
 <header>
   <h1>⚛️ Chain Reaction Lab</h1>
-  <p>Fire a neutron, then tune the room until the atoms keep splitting!</p>
+  <p>Fire neutrons, then tune the room until the atoms keep splitting!</p>
 </header>
 
-<div class="layout">
+<div class="app">
   <main>
     <div class="room-wrap">
       <canvas id="room" width="900" height="560"></canvas>
@@ -147,23 +230,36 @@
       <button id="scram">SCRAM!</button>
       <button id="pause">⏸ Pause</button>
       <button id="reset">↺ Reset</button>
+      <button id="help">❓ How it works</button>
     </div>
 
-    <div class="gauges">
-      <div class="gauge-box">
+    <div class="dash">
+      <div class="gauge-box power">
+        <svg viewBox="0 0 120 78" aria-hidden="true">
+          <path d="M12 66 A48 48 0 0 1 108 66" fill="none" stroke="#1e293b" stroke-width="10"/>
+          <path d="M12 66 A48 48 0 0 1 108 66" fill="none" stroke="#22c55e" stroke-width="10" stroke-dasharray="0 999" id="powerArc"/>
+          <g id="needle" style="transform-origin:60px 66px; transform: rotate(-90deg); transition: transform .2s">
+            <line x1="60" y1="66" x2="60" y2="24" stroke="#fde047" stroke-width="3.5" stroke-linecap="round"/>
+          </g>
+          <circle cx="60" cy="66" r="6" fill="#fde047"/>
+          <text x="10" y="77" font-size="9" fill="#9fb0d0">0</text>
+          <text x="96" y="77" font-size="9" fill="#9fb0d0">1500</text>
+        </svg>
+        <div class="power-read">
+          <h4>⚡ Power output</h4>
+          <div id="mw">0 <small>MW</small></div>
+          <div id="watts">0 watts</div>
+          <div id="homes">Not making power yet</div>
+        </div>
+      </div>
+      <div class="gauge-box graph-box-wrap">
         <h4>Neutrons flying: <span id="ncount">0</span></h4>
-        <canvas id="graph" width="600" height="220"></canvas>
+        <div class="graph-box"><canvas id="graph" width="400" height="160"></canvas></div>
       </div>
       <div class="gauge-box">
-        <h4>Core temperature</h4>
+        <h4>🌡️ Core temperature</h4>
         <div class="thermo"><div id="thermoFill"></div></div>
         <div id="thermoText">Cool</div>
-        <div class="legend" style="margin-top:12px">
-          <span><span class="dot" style="background:var(--u235)"></span>Uranium-235</span>
-          <span><span class="dot" style="background:var(--pu239)"></span>Plutonium-239</span>
-          <span><span class="dot" style="background:var(--u238)"></span>Uranium-238 (dud)</span>
-          <span><span class="dot" style="background:var(--neutron)"></span>Neutron</span>
-        </div>
       </div>
     </div>
   </main>
@@ -176,33 +272,39 @@
         <button data-fuel="pu239"><span class="dot" style="background:var(--pu239)"></span>Plutonium-239</button>
       </div>
       <div id="fuelInfo"></div>
+      <div class="legend">
+        <span><span class="dot" style="background:var(--u238)"></span>U-238 (dud)</span>
+        <span><span class="dot" style="background:var(--neutron)"></span>Neutron</span>
+      </div>
     </div>
 
     <div class="panel">
       <h3>Controls</h3>
-      <div class="slider">
-        <label>🔥 Heat <span id="heatVal"></span></label>
-        <input id="heat" type="range" min="1" max="10" value="4">
-        <small>Hotter = everything moves faster</small>
-      </div>
-      <div class="slider">
-        <label>🗜️ Pressure <span id="pressureVal"></span></label>
-        <input id="pressure" type="range" min="1" max="10" value="4">
-        <small>More pressure = atoms squeezed closer together</small>
-      </div>
-      <div class="slider">
-        <label>🧪 Fuel purity <span id="purityVal"></span></label>
-        <input id="purity" type="range" min="10" max="100" step="5" value="80">
-        <small>The rest is Uranium-238, which mostly just swallows neutrons</small>
-      </div>
-      <div class="slider">
-        <label>⬇️ Control rods <span id="rodsVal"></span></label>
-        <input id="rods" type="range" min="0" max="100" value="55">
-        <small>Rods soak up neutrons and slow the reaction</small>
+      <div class="sliders">
+        <div class="slider">
+          <label for="heat">🔥 Heat <span id="heatVal"></span></label>
+          <input id="heat" type="range" min="1" max="10" value="4">
+          <small>Hotter = everything moves faster</small>
+        </div>
+        <div class="slider">
+          <label for="pressure">🗜️ Pressure <span id="pressureVal"></span></label>
+          <input id="pressure" type="range" min="1" max="10" value="4">
+          <small>More pressure = atoms squeezed closer</small>
+        </div>
+        <div class="slider">
+          <label for="purity">🧪 Purity <span id="purityVal"></span></label>
+          <input id="purity" type="range" min="10" max="100" step="5" value="80">
+          <small>The rest is U-238, which swallows neutrons</small>
+        </div>
+        <div class="slider">
+          <label for="rods">⬇️ Control rods <span id="rodsVal"></span></label>
+          <input id="rods" type="range" min="0" max="100" value="55">
+          <small>Rods soak up neutrons and slow it down</small>
+        </div>
       </div>
     </div>
 
-    <div class="panel">
+    <div class="panel tips">
       <h3>What's happening?</h3>
       <div id="tip"></div>
       <div id="fact"></div>
@@ -210,12 +312,98 @@
   </aside>
 </div>
 
+<div id="explain" role="dialog" aria-modal="true" aria-labelledby="exTitle">
+  <div class="ex-card">
+    <button class="close" id="exClose">✕ Close</button>
+    <h2 id="exTitle">⚛️ How a chain reaction works</h2>
+    <p>Everything is made of tiny atoms. In the middle of each atom is a <b>nucleus</b>, a tight ball of
+       <b>protons</b> and <b>neutrons</b>. Some big, heavy atoms are a bit wobbly, and if you poke them
+       the right way they <b>split in two</b>. That's called <b>fission</b>.</p>
+
+    <h3>1. How an atom splits</h3>
+    <div class="ex-fig">
+      <svg viewBox="0 0 820 230" role="img" aria-label="A neutron hits uranium-235, it wobbles, then splits into barium and krypton plus three neutrons and energy">
+        <defs>
+          <radialGradient id="gU" cx="35%" cy="35%"><stop offset="0" stop-color="#bbf7d0"/><stop offset="1" stop-color="#16a34a"/></radialGradient>
+          <radialGradient id="gBa" cx="35%" cy="35%"><stop offset="0" stop-color="#bfdbfe"/><stop offset="1" stop-color="#2563eb"/></radialGradient>
+          <radialGradient id="gKr" cx="35%" cy="35%"><stop offset="0" stop-color="#fbcfe8"/><stop offset="1" stop-color="#db2777"/></radialGradient>
+          <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9fb0d0"/></marker>
+        </defs>
+        <!-- step 1: neutron flying in -->
+        <circle cx="30" cy="110" r="8" fill="#fde047"/>
+        <line x1="44" y1="110" x2="86" y2="110" stroke="#fde047" stroke-width="3" marker-end="url(#arr)"/>
+        <text x="30" y="145" fill="#e8eefc" font-size="14" text-anchor="middle">neutron</text>
+        <circle cx="140" cy="110" r="42" fill="url(#gU)"/>
+        <text x="140" y="115" fill="#052e16" font-size="16" font-weight="700" text-anchor="middle">U-235</text>
+        <text x="140" y="180" fill="#9fb0d0" font-size="14" text-anchor="middle">1. Neutron hits</text>
+        <line x1="195" y1="110" x2="245" y2="110" stroke="#9fb0d0" stroke-width="3" marker-end="url(#arr)"/>
+        <!-- step 2: wobbly -->
+        <ellipse cx="320" cy="110" rx="58" ry="36" fill="url(#gU)"/>
+        <text x="320" y="115" fill="#052e16" font-size="16" font-weight="700" text-anchor="middle">U-236</text>
+        <text x="320" y="180" fill="#9fb0d0" font-size="14" text-anchor="middle">2. It wobbles like jelly</text>
+        <line x1="390" y1="110" x2="440" y2="110" stroke="#9fb0d0" stroke-width="3" marker-end="url(#arr)"/>
+        <!-- step 3: split -->
+        <circle cx="510" cy="70" r="32" fill="url(#gBa)"/>
+        <text x="510" y="75" fill="#0b1e4a" font-size="13" font-weight="700" text-anchor="middle">Barium</text>
+        <circle cx="505" cy="160" r="26" fill="url(#gKr)"/>
+        <text x="505" y="165" fill="#4a0d2a" font-size="12" font-weight="700" text-anchor="middle">Krypton</text>
+        <g fill="#fde047">
+          <circle cx="600" cy="60" r="8"/><circle cx="620" cy="112" r="8"/><circle cx="598" cy="165" r="8"/>
+        </g>
+        <g stroke="#fde047" stroke-width="3" marker-end="url(#arr)">
+          <line x1="612" y1="56" x2="660" y2="44"/><line x1="634" y1="112" x2="682" y2="112"/><line x1="610" y1="170" x2="658" y2="184"/>
+        </g>
+        <text x="745" y="70" fill="#fde047" font-size="15" font-weight="700" text-anchor="middle">3 new</text>
+        <text x="745" y="88" fill="#fde047" font-size="15" font-weight="700" text-anchor="middle">neutrons!</text>
+        <text x="745" y="140" fill="#fb923c" font-size="15" font-weight="700" text-anchor="middle">+ lots of</text>
+        <text x="745" y="158" fill="#fb923c" font-size="15" font-weight="700" text-anchor="middle">energy 🔥</text>
+        <text x="530" y="218" fill="#9fb0d0" font-size="14" text-anchor="middle">3. It splits in two</text>
+      </svg>
+    </div>
+    <p>When a <b>neutron</b> crashes into a <b>uranium-235</b> atom, the atom swallows it and becomes
+       uranium-236. That's too much for it, so it wobbles and <b>splits</b> into two smaller atoms
+       (often <b>barium</b> and <b>krypton</b>). It also shoots out <b>2 or 3 new neutrons</b> and a lot of
+       <b>energy</b>. The two pieces together weigh a tiny bit less than the atom did. That missing bit of
+       mass turned into energy (Einstein's famous E = mc²).</p>
+
+    <h3>2. Why it's a "chain" reaction</h3>
+    <p>Each split releases new neutrons, and those can go on to split <b>more</b> atoms, which release even
+       more neutrons, and so on, like dominoes knocking each other over:</p>
+    <ul>
+      <li><b>Fizzling:</b> each split causes <b>less than one</b> new split, so it dies out.</li>
+      <li><b>Steady ("critical"):</b> each split causes <b>exactly one</b> new split. This is what a power plant wants.</li>
+      <li><b>Growing:</b> each split causes <b>more than one</b> new split, so it speeds up quickly.</li>
+    </ul>
+
+    <h3>3. The atoms in this lab</h3>
+    <div class="atoms-grid">
+      <div class="atom-card"><b><span class="dot" style="background:var(--u235)"></span>Uranium-235</b>
+        <p>92 protons and 143 neutrons. It splits easily and releases 2 or 3 neutrons. It's the main fuel in most nuclear power plants.</p></div>
+      <div class="atom-card"><b><span class="dot" style="background:var(--pu239)"></span>Plutonium-239</b>
+        <p>94 protons and 145 neutrons. It isn't found in nature much. It's made inside reactors. It splits even more easily and releases about 3 neutrons.</p></div>
+      <div class="atom-card"><b><span class="dot" style="background:var(--u238)"></span>Uranium-238</b>
+        <p>92 protons and 146 neutrons. It's over 99% of the uranium dug out of the ground, but it usually just <b>swallows</b> neutrons instead of splitting. That's why fuel gets "enriched".</p></div>
+      <div class="atom-card"><b><span class="dot" style="background:var(--neutron)"></span>Neutron</b>
+        <p>A tiny particle with no electric charge, so it can slip right into the nucleus. It's the "match" that lights the reaction.</p></div>
+    </div>
+
+    <h3>4. What the controls do</h3>
+    <ul>
+      <li><b>🔥 Heat and 🗜️ pressure</b> make neutrons hit atoms more often. (In this lab that's a simple way to show it. Real reactors are a bit more complicated!)</li>
+      <li><b>⬇️ Control rods</b> are made of materials like boron that soak up neutrons. Pushing them in slows the reaction down.</li>
+      <li><b>SCRAM</b> drops all the rods in at once, like an emergency brake.</li>
+      <li><b>⚡ Power output</b> shows how much energy the splits are making. A real power plant turns that heat into steam, which spins a turbine to make electricity for homes.</li>
+    </ul>
+  </div>
+</div>
+
+
 <script>
 (() => {
   // ---------- Setup ----------
   const room = document.getElementById('room');
   const ctx = room.getContext('2d');
-  const W = room.width, H = room.height;
+  let W = 900, H = 560; // room size in CSS pixels; follows the screen size
   const graph = document.getElementById('graph');
   const gctx = graph.getContext('2d');
 
@@ -238,7 +426,8 @@
   const NEUTRON_LIFE = 2.2;      // seconds before a neutron fades away
   const MAX_NEUTRONS = 1500;
   const RESPAWN_DELAY = 1.2;     // seconds before a split atom is replaced with fresh fuel
-  const ROD_COUNT = 5, ROD_W = 16;
+  const ROD_W = 16;
+  const rodCount = () => Math.max(2, Math.round(W / 180));
 
   const els = id => document.getElementById(id);
   const sliders = {
@@ -259,12 +448,16 @@
   let strayTimer = 0;
   let growth = 1;
   let lastCount = 0, growthTimer = 0;
+  let power = 0;           // megawatts (smoothed)
+  const MW_PER_SPLIT = 8;  // each split per second in the sim counts as 8 MW
+  const MW_MAX = 1500;
 
   const rand = (a, b) => a + Math.random() * (b - a);
 
   // ---------- Parameters from sliders ----------
   const heatFactor = () => 0.45 + sliders.heat.value * 0.16;       // 0.61 .. 2.05
-  const atomTarget = () => Math.round(30 + sliders.pressure.value * 38); // 68 .. 410
+  // Atom count scales with the room's area so the physics feel the same on any screen
+  const atomTarget = () => Math.max(20, Math.round((30 + sliders.pressure.value * 38) * (W * H) / (900 * 560)));
   const purity = () => sliders.purity.value / 100;
 
   function makeAtom(x, y) {
@@ -307,7 +500,7 @@
 
   function reset() {
     atoms = []; neutrons = []; flashes = [];
-    temp = 0; hotTime = 0; melted = false;
+    temp = 0; hotTime = 0; melted = false; power = 0;
     history = []; splitsWindow = []; growth = 1; lastCount = 0;
     els('meltdown').style.display = 'none';
     syncAtomCount();
@@ -316,6 +509,7 @@
   // ---------- Rods ----------
   function rodRects() {
     const rects = [];
+    const ROD_COUNT = rodCount();
     const gap = W / ROD_COUNT;
     const len = rodDepth * H;
     for (let i = 0; i < ROD_COUNT; i++) {
@@ -326,9 +520,10 @@
 
   // ---------- Spatial grid for collisions ----------
   const CELL = 32;
-  const GX = Math.ceil(W / CELL), GY = Math.ceil(H / CELL);
+  let GX = 1, GY = 1;
   let grid = [];
   function buildGrid() {
+    GX = Math.ceil(W / CELL); GY = Math.ceil(H / CELL);
     grid = new Array(GX * GY);
     for (let i = 0; i < atoms.length; i++) {
       const a = atoms[i];
@@ -455,6 +650,7 @@
 
     // Temperature: heated by splits, cools over time
     while (splitsWindow.length && splitsWindow[0] < simTime - 1) splitsWindow.shift();
+    power += (splitsWindow.length * MW_PER_SPLIT - power) * Math.min(1, dt * 2.5);
     temp += heatAdded * 0.002;
     temp -= dt * (0.05 + temp * 0.12);
     temp = Math.max(0, temp);
@@ -491,7 +687,7 @@
 
   function meltdown() {
     melted = true;
-    neutrons = []; flashes = [];
+    neutrons = []; flashes = []; power = 0;
     els('meltdown').style.display = 'flex';
   }
 
@@ -569,6 +765,9 @@
   }
 
   function drawGraph() {
+    const dpr = window.devicePixelRatio || 1;
+    const cw = Math.round(graph.clientWidth * dpr), ch = Math.round(graph.clientHeight * dpr);
+    if (cw > 0 && ch > 0 && (graph.width !== cw || graph.height !== ch)) { graph.width = cw; graph.height = ch; }
     const gw = graph.width, gh = graph.height;
     gctx.clearRect(0, 0, gw, gh);
     gctx.fillStyle = '#0a101b';
@@ -581,7 +780,7 @@
       i ? gctx.lineTo(x, y) : gctx.moveTo(x, y);
     });
     gctx.strokeStyle = '#fde047';
-    gctx.lineWidth = 4;
+    gctx.lineWidth = 2.5 * dpr;
     gctx.stroke();
   }
 
@@ -637,6 +836,18 @@
       lastState = s;
     }
     els('ncount').textContent = neutrons.length;
+    // Power meter
+    const mw = Math.round(power);
+    const frac = Math.min(1, power / MW_MAX);
+    els('mw').innerHTML = mw.toLocaleString() + ' <small>MW</small>';
+    els('watts').textContent = (mw * 1e6).toLocaleString() + ' watts';
+    const homes = Math.round(mw * 800 / 1000) * 1000;
+    els('homes').textContent = mw < 1 ? 'Not making power yet'
+      : homes < 1000 ? 'Powers a small town' : '≈ ' + homes.toLocaleString() + ' homes';
+    els('needle').style.transform = 'rotate(' + (-90 + frac * 180) + 'deg)';
+    const arc = els('powerArc');
+    arc.setAttribute('stroke-dasharray', (frac * 150.8).toFixed(1) + ' 999');
+    arc.setAttribute('stroke', frac > 0.85 ? '#ef4444' : frac > 0.6 ? '#f59e0b' : '#22c55e');
     const pct = Math.min(100, temp * 100);
     els('thermoFill').style.width = pct + '%';
     els('thermoText').textContent =
@@ -658,6 +869,12 @@
   els('fire').onclick = () => { started = true; fireNeutrons(); };
   els('scram').onclick = () => { sliders.rods.value = 100; rodTarget = 1; updateLabels(); };
   els('reset').onclick = els('reset2').onclick = reset;
+  const openHelp = () => { els('explain').classList.add('open'); els('exClose').focus(); };
+  const closeHelp = () => { els('explain').classList.remove('open'); els('help').focus(); };
+  els('help').onclick = openHelp;
+  els('exClose').onclick = closeHelp;
+  els('explain').onclick = e => { if (e.target.id === 'explain') closeHelp(); };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && els('explain').classList.contains('open')) closeHelp(); });
   els('pause').onclick = () => {
     paused = !paused;
     els('pause').textContent = paused ? '▶ Play' : '⏸ Pause';
@@ -690,10 +907,26 @@
   window.__sim = {
     step, fire: () => { started = true; fireNeutrons(); }, reset,
     get neutrons() { return neutrons.length; }, get temp() { return temp; },
-    get melted() { return melted; }, state: currentState,
+    get melted() { return melted; }, get power() { return power; }, state: currentState,
     set: (k, v) => { sliders[k].value = v; sliders[k].oninput(); rodDepth = rodTarget; },
     fuel: k => document.querySelector(`[data-fuel=${k}]`).click()
   };
+
+  function fitRoom() {
+    const box = room.parentElement;
+    const dpr = window.devicePixelRatio || 1;
+    const nw = Math.max(200, Math.round(box.clientWidth)), nh = Math.max(120, Math.round(box.clientHeight));
+    if (nw === W && nh === H && room.width === Math.round(nw * dpr)) return;
+    W = nw; H = nh;
+    room.width = Math.round(W * dpr); room.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (const a of atoms) { a.x = Math.min(a.x, W - ATOM_R); a.y = Math.min(a.y, H - ATOM_R); }
+    for (const n of neutrons) { n.x = Math.min(n.x, W); n.y = Math.min(n.y, H); }
+    syncAtomCount(); updateLabels();
+  }
+  const roomObserver = new ResizeObserver(fitRoom);
+  roomObserver.observe(room.parentElement);
+  fitRoom();
 
   reset();
   rodDepth = rodTarget = sliders.rods.value / 100;
