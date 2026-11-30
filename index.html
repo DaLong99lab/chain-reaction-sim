@@ -342,7 +342,7 @@
         </div>
         <div class="slider">
           <label for="rods">⬇️ Control rods <span id="rodsVal"></span></label>
-          <input id="rods" type="range" min="0" max="100" value="55">
+          <input id="rods" type="range" min="0" max="100" value="65">
           <small>Rods soak up neutrons and slow it down</small>
         </div>
       </div>
@@ -492,8 +492,13 @@
   let mode = 'rods';       // 'rods' = atoms packed in fixed fuel rods, 'float' = atoms flying around
   let fuelRods = [];       // fuel rod outlines (rods mode)
   let startFuel = 1;       // fuel atoms in fresh rods, for the fuel-left gauge
-  let ROD_SPLIT_SCALE = 0.335;  // atoms in rods are packed tight, so each hit is a bit less likely to split
-  const ATOM_USES = 30;    // each fuel atom on screen stands for many real atoms, so it can split this many times
+  let ROD_SPLIT_SCALE = 0.38, FB = 0.8;  // atoms in rods are packed tight, so each hit is a bit less likely to split
+  // Each fuel atom on screen stands for many real atoms, so it can split many times before it's used up.
+  // Smaller screens have fewer atoms, so each one lasts longer: fuel lasts several minutes everywhere.
+  let ATOM_USES = 140;
+  const usesForScreen = () => Math.round(140 * Math.min(3, Math.max(1, (900 * 560) / (W * H))));
+  let sourceTimer = 0;
+  let fuelHeat = 0;        // fast-reacting fuel temperature: hotter fuel splits a bit less, which keeps the reaction steady
   let atoms = [], neutrons = [], flashes = [];
   let temp = 0;            // 0..1+ (1 = meltdown line)
   let hotTime = 0;
@@ -515,12 +520,12 @@
 
   // ---------- Power grid: the player chooses where the energy goes ----------
   const BUILDINGS = [
-    { id: 'town', e: '🏠', name: 'Town', mw: 150, on: true },
-    { id: 'hospital', e: '🏥', name: 'Hospital', mw: 100, on: true },
-    { id: 'school', e: '🏫', name: 'School', mw: 50, on: true },
-    { id: 'factory', e: '🏭', name: 'Factory', mw: 200, on: false },
-    { id: 'trains', e: '🚆', name: 'Trains', mw: 150, on: false },
-    { id: 'stadium', e: '🏟️', name: 'Stadium', mw: 100, on: false }
+    { id: 'town', e: '🏠', name: 'Town', mw: 120, on: true },
+    { id: 'hospital', e: '🏥', name: 'Hospital', mw: 80, on: true },
+    { id: 'school', e: '🏫', name: 'School', mw: 40, on: true },
+    { id: 'factory', e: '🏭', name: 'Factory', mw: 160, on: false },
+    { id: 'trains', e: '🚆', name: 'Trains', mw: 120, on: false },
+    { id: 'stadium', e: '🏟️', name: 'Stadium', mw: 80, on: false }
   ];
   const demand = () => BUILDINGS.reduce((t, b) => t + (b.on ? b.mw : 0), 0);
   let balancedFor = 0, bestBalanced = 0;
@@ -549,6 +554,7 @@
   const fuelRodCount = () => Math.max(3, Math.round(W / 150));
   // Lay out atoms in fixed fuel rods. With keep=true the burn-up of the old rods carries over.
   function layoutRods(keep) {
+    ATOM_USES = usesForScreen();
     const old = keep ? atoms.map(a => ({ fuel: a.fuel, fuelKey: a.fuelKey, burned: a.burned, uses: a.uses ?? ATOM_USES })) : null;
     const F = fuelRodCount();
     const rw = Math.min(70, (W / F) * 0.5);
@@ -623,7 +629,7 @@
 
   function reset() {
     atoms = []; neutrons = []; flashes = [];
-    temp = 0; hotTime = 0; melted = false; power = 0;
+    temp = 0; hotTime = 0; melted = false; power = 0; fuelHeat = 0;
     history = []; splitsWindow = []; growth = 1; lastCount = 0;
     els('meltdown').style.display = 'none';
     if (mode === 'rods') layoutRods(false); else syncAtomCount();
@@ -745,7 +751,7 @@
         const a = findHit(n);
         if (a) {
           if (a.fuel) {
-            if (Math.random() < FUELS[a.fuelKey].splitChance * (a.fixed ? ROD_SPLIT_SCALE * (1 - 0.7 * Math.min(1, temp)) * (1 - 0.6 * rodDepth - 0.35 * rodDepth ** 4) : 1)) {
+            if (Math.random() < FUELS[a.fuelKey].splitChance * (a.fixed ? ROD_SPLIT_SCALE * (1 - FB * Math.min(1.2, fuelHeat)) * (1 - 0.6 * rodDepth - 0.35 * rodDepth ** 4) : 1)) {
               // Split!
               const f = FUELS[a.fuelKey];
               if (a.fixed) { if (--a.uses <= 0) { a.burned = true; a.spent = Infinity; } }   // fuel rod atom slowly gets used up for good
@@ -766,7 +772,7 @@
             if (Math.random() < 0.7) {
               dead = true; a.flash = 0.3;
               // In fuel rods, U-238 that swallows neutrons slowly turns into new plutonium fuel
-              if (a.fixed && Math.random() < 0.02) { a.fuel = true; a.fuelKey = 'pu239'; a.uses = ATOM_USES; }
+              if (a.fixed && Math.random() < 0.004) { a.fuel = true; a.fuelKey = 'pu239'; a.uses = ATOM_USES; }
             }
             else bounce(n, a);
           }
@@ -777,8 +783,18 @@
     for (const [x, y] of born) addNeutron(x, y);
 
     // Stray neutron now and then (like a cosmic ray), only if things are quiet
+    // Rods mode: a small neutron source in the core (real reactors have one too) keeps a gentle,
+    // steady trickle of neutrons, so the reaction never just blinks out and responds smoothly to the rods
+    if (mode === 'rods' && started && fuelRods.length) {
+      sourceTimer -= dt;
+      while (sourceTimer <= 0) {
+        sourceTimer += 0.05;
+        const r = fuelRods[(Math.random() * fuelRods.length) | 0];
+        addNeutron(r.x + r.w / 2, rand(r.y + 20, r.y + r.h - 20));
+      }
+    }
     strayTimer -= dt;
-    if (strayTimer <= 0) {
+    if (strayTimer <= 0 && mode !== 'rods') {
       strayTimer = rand(2.5, 4.5);
       if (neutrons.length === 0 && !melted && started) addNeutron(rand(0, W), rand(0, H));
     }
@@ -791,9 +807,10 @@
     for (const a of atoms) if (a.flash) a.flash = Math.max(0, a.flash - dt);
 
     // Temperature: heated by splits, cools over time
-    while (splitsWindow.length && splitsWindow[0] < simTime - 1) splitsWindow.shift();
-    power += (splitsWindow.length * MW_PER_SPLIT - power) * Math.min(1, dt * 2.5);
-    temp += heatAdded * 0.0012;
+    while (splitsWindow.length && splitsWindow[0] < simTime - 3) splitsWindow.shift();
+    power += (splitsWindow.length / 3 * MW_PER_SPLIT - power) * Math.min(1, dt * 1.0);
+    fuelHeat += heatAdded * 0.032 - fuelHeat * Math.min(1, dt * 4);
+    temp += heatAdded * 0.0016;
     temp -= dt * (0.05 + temp * 0.12);
     temp = Math.max(0, temp);
     if (temp >= 1) { hotTime += dt; } else { hotTime = Math.max(0, hotTime - dt); }
@@ -801,7 +818,7 @@
 
     // Grid balance: count how long supply stays within 15% of demand
     const need = demand();
-    if (need > 0 && Math.abs(power - need) <= need * 0.15) {
+    if (need > 0 && Math.abs(power - need) <= need * 0.2) {
       balancedFor += dt; bestBalanced = Math.max(bestBalanced, balancedFor);
     } else balancedFor = 0;
 
@@ -1031,8 +1048,8 @@
     const bal = els('balance');
     let lit = false, dim = false;
     if (need === 0) { bal.textContent = mw > 0 ? 'Nobody is using it!' : 'Switch on buildings'; bal.style.color = 'var(--muted)'; }
-    else if (power < need * 0.85) { bal.textContent = '🔌 Too little!'; bal.style.color = '#fbbf24'; dim = true; }
-    else if (power > need * 1.15) { bal.textContent = '⚠️ Too much!'; bal.style.color = '#f87171'; lit = true; }
+    else if (power < need * 0.8) { bal.textContent = '🔌 Too little!'; bal.style.color = '#fbbf24'; dim = true; }
+    else if (power > need * 1.2) { bal.textContent = '⚠️ Too much!'; bal.style.color = '#f87171'; lit = true; }
     else {
       const stars = Math.floor(balancedFor / 10);
       bal.textContent = '⚖️ Balanced ' + Math.floor(balancedFor) + 's ' + '⭐'.repeat(Math.min(3, stars));
@@ -1125,7 +1142,7 @@
     get melted() { return melted; }, get power() { return power; }, get balancedFor() { return balancedFor; }, state: currentState,
     set: (k, v) => { sliders[k].value = v; sliders[k].oninput(); rodDepth = rodTarget; },
     fuel: k => document.querySelector(`[data-fuel=${k}]`).click(),
-    mode: m => setMode(m), scale: v => { ROD_SPLIT_SCALE = v; }, get fuelLeft() { return fuelLeft(); }, get atoms() { return atoms.length; }
+    mode: m => setMode(m), scale: v => { ROD_SPLIT_SCALE = v; }, fb: v => { FB = v; }, get fuelLeft() { return fuelLeft(); }, get atoms() { return atoms.length; }
   };
 
   function fitRoom() {
