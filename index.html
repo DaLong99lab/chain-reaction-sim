@@ -89,9 +89,9 @@
   .dash {
     flex: none;
     display: grid;
-    grid-template-columns: 1.15fr 1fr 1fr;
+    grid-template-columns: 1fr 1.35fr 1fr;
     gap: 8px;
-    height: 118px;
+    height: 122px;
   }
   .gauge-box {
     background: var(--panel); border-radius: 12px; padding: 8px 12px;
@@ -101,14 +101,32 @@
     margin: 0 0 4px; font-size: 12px; color: var(--muted);
     text-transform: uppercase; letter-spacing: 1px; white-space: nowrap;
   }
-  .power { flex-direction: row; gap: 10px; align-items: center; }
-  .power svg { width: clamp(84px, 8vw, 120px); height: auto; max-height: 100%; flex: none; }
+  .power { flex-direction: row; gap: 8px; align-items: center; }
+  .power .power-read { flex: 1; }
+  .power svg { width: clamp(70px, 7vw, 110px); height: auto; max-height: 100%; flex: none; }
   .power-read { display: flex; flex-direction: column; overflow: hidden; }
   .power-read > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #mw { font-size: clamp(20px, 2vw, 26px); font-weight: 800; line-height: 1.05; white-space: nowrap; }
   #mw small { font-size: 14px; font-weight: 600; color: var(--muted); }
   #watts { font-size: 12px; color: var(--muted); white-space: nowrap; }
-  #homes { font-size: 13px; margin-top: 4px; }
+    #need { font-size: 13px; }
+  #balance { font-size: 13px; font-weight: 700; }
+  .hint { text-transform: none; letter-spacing: 0; font-weight: 400; }
+  .bld { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; min-height: 0; }
+  .bld button {
+    background: #0f172a; color: var(--muted); border: 2px solid #334155;
+    padding: 2px 4px; min-height: 0; font-size: 12px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    white-space: nowrap; overflow: hidden; border-radius: 8px;
+  }
+  .bld button .t { display: flex; flex-direction: column; line-height: 1.1; text-align: left; overflow: hidden; }
+  .bld button small { font-size: 10px; font-weight: 500; opacity: .8; }
+  .bld button .e { font-size: 15px; filter: grayscale(1); opacity: .6; }
+  .bld button.on { color: var(--text); border-color: #64748b; }
+  .bld button.on .e { filter: none; opacity: 1; }
+  .bld button.on.lit { background: #3f3a12; border-color: #fde047; color: #fef9c3; box-shadow: 0 0 10px rgba(253,224,71,.35); }
+  .bld button.on.dim { animation: flick 0.5s infinite alternate; }
+  @keyframes flick { from { opacity: 1; } to { opacity: .45; } }
   .graph-box { flex: 1; min-height: 0; position: relative; }
   #graph { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: 6px; }
   .thermo { height: 22px; border-radius: 11px; background: #0a101b; overflow: hidden; flex: none; }
@@ -117,7 +135,9 @@
     background: linear-gradient(90deg, #22c55e, #eab308 55%, #ef4444 85%);
     transition: width .15s;
   }
-  #thermoText { margin-top: 6px; font-weight: 700; font-size: 15px; }
+  .temp-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; flex: none; }
+  .temp-row .thermo { flex: 1; height: 14px; }
+  #thermoText { font-size: 12px; white-space: nowrap; }
 
   /* Side panel */
   aside { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; }
@@ -130,6 +150,15 @@
   }
   .fuel-pick button.active[data-fuel=u235] { border-color: var(--u235); }
   .fuel-pick button.active[data-fuel=pu239] { border-color: var(--pu239); }
+  .mode-pick button.active { border-color: #60a5fa; }
+  #fuelLeftRow { margin-top: 8px; }
+  .fuel-left-label { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+  .fuel-left-label b { color: var(--text); }
+  .fuel-left-row { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
+  .fuel-bar { flex: 1; height: 16px; }
+  #fuelLeftFill { height: 100%; width: 100%; background: linear-gradient(90deg, #f59e0b, #4ade80); transition: width .3s; }
+  #refuel { background: #0d9488; padding: 4px 10px; min-height: 32px; font-size: 13px; }
+  #fuelLeftFill.low { background: #ef4444; }
   .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; vertical-align: -1px; margin-right: 4px; }
   #fuelInfo { color: var(--muted); font-size: 13px; margin-top: 6px; line-height: 1.35; }
   .legend { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; color: var(--muted); margin-top: 6px; }
@@ -143,10 +172,11 @@
   #fact { font-size: 13px; line-height: 1.4; color: var(--muted); margin-top: 6px; }
 
   /* Short screens: trim the extras so nothing needs scrolling */
-  @media (max-height: 760px) {
+  @media (max-height: 820px) {
     .slider small { display: none; }
+    #fuelInfo { display: none; }
     #fact { display: none; }
-    .dash { height: 100px; }
+    .dash { height: 112px; }
     header p { display: none; }
   }
 
@@ -154,7 +184,7 @@
   /* Narrower screens with the side panel: gauges go two-up, power on its own row */
   @media (max-width: 1000px) and (min-width: 761px) {
     .dash { grid-template-columns: 1fr 1fr; height: auto; }
-    .dash .power { grid-column: 1 / -1; height: 96px; }
+    .dash .power, .dash .gridbox { height: 120px; }
     .dash .graph-box-wrap { height: 100px; }
   }
 
@@ -169,7 +199,8 @@
     aside .panel:nth-child(2) { order: -1; }
     .bar-row button { padding: 6px 10px; font-size: 14px; flex: 1 1 auto; }
     .dash { order: 4; grid-template-columns: 1fr 1fr; height: auto; }
-    .dash .power { grid-column: 1 / -1; height: 96px; }
+    .dash .power { grid-column: 1 / -1; height: 112px; }
+    .dash .gridbox { grid-column: 1 / -1; height: 110px; order: -1; }
     .dash .graph-box-wrap { height: 110px; }
     .sliders { grid-template-columns: 1fr 1fr; gap: 6px 12px; }
     .slider small { display: none; }
@@ -208,7 +239,7 @@
 <body>
 <header>
   <h1>⚛️ Chain Reaction Lab</h1>
-  <p>Fire neutrons, then tune the room until the atoms keep splitting!</p>
+  <p>Fire neutrons, keep the chain reaction steady, and power the town!</p>
 </header>
 
 <div class="app">
@@ -246,27 +277,40 @@
           <text x="96" y="77" font-size="9" fill="#9fb0d0">1500</text>
         </svg>
         <div class="power-read">
-          <h4>⚡ Power output</h4>
+          <h4>⚡ Power</h4>
           <div id="mw">0 <small>MW</small></div>
           <div id="watts">0 watts</div>
-          <div id="homes">Not making power yet</div>
+          <div id="need">Needed: 0 MW</div>
+          <div id="balance">Switch on buildings</div>
         </div>
+      </div>
+      <div class="gauge-box gridbox">
+        <h4>🔌 Power grid <span class="hint">tap to switch on/off</span></h4>
+        <div class="bld" id="bld"></div>
       </div>
       <div class="gauge-box graph-box-wrap">
         <h4>Neutrons flying: <span id="ncount">0</span></h4>
         <div class="graph-box"><canvas id="graph" width="400" height="160"></canvas></div>
-      </div>
-      <div class="gauge-box">
-        <h4>🌡️ Core temperature</h4>
-        <div class="thermo"><div id="thermoFill"></div></div>
-        <div id="thermoText">Cool</div>
+        <div class="temp-row"><span>🌡️</span><div class="thermo"><div id="thermoFill"></div></div><b id="thermoText">Cool</b></div>
       </div>
     </div>
   </main>
 
   <aside>
     <div class="panel">
-      <h3>Fuel</h3>
+      <h3>Reactor</h3>
+      <div class="fuel-pick mode-pick">
+        <button data-mode="rods" class="active">🟩 Fuel rods</button>
+        <button data-mode="float">🫧 Floating atoms</button>
+      </div>
+      <div id="fuelLeftRow">
+        <div class="fuel-left-label"><span>Fuel left</span><b id="fuelLeftVal">100%</b></div>
+        <div class="fuel-left-row">
+          <div class="thermo fuel-bar"><div id="fuelLeftFill"></div></div>
+          <button id="refuel">🔄 Refuel</button>
+        </div>
+      </div>
+      <h3 style="margin-top:8px">Fuel</h3>
       <div class="fuel-pick">
         <button data-fuel="u235" class="active"><span class="dot" style="background:var(--u235)"></span>Uranium-235</button>
         <button data-fuel="pu239"><span class="dot" style="background:var(--pu239)"></span>Plutonium-239</button>
@@ -393,6 +437,16 @@
       <li><b>⬇️ Control rods</b> are made of materials like boron that soak up neutrons. Pushing them in slows the reaction down.</li>
       <li><b>SCRAM</b> drops all the rods in at once, like an emergency brake.</li>
       <li><b>⚡ Power output</b> shows how much energy the splits are making. A real power plant turns that heat into steam, which spins a turbine to make electricity for homes.</li>
+      <li><b>🔌 Power grid</b>: switch buildings on and off to choose where the electricity goes. Real power companies have to make <b>exactly</b> as much power as people are using, every second. Too little and the lights flicker; too much and it's wasted. Move the control rods to keep it <b>balanced</b> and earn stars!</li>
+    </ul>
+
+    <h3>5. Fuel rods</h3>
+    <p>In a real reactor the uranium isn't floating around. It's packed into small pellets, stacked inside long metal <b>fuel rods</b>,
+       which stand in water. The water carries the heat away and also slows the neutrons down so they split atoms more easily.</p>
+    <ul>
+      <li>Each split uses up a little fuel. Used atoms fade and turn into <b>brown leftovers</b> (fission products) that can't split again.</li>
+      <li>Some uranium-238 that swallows a neutron slowly turns into <b>plutonium-239</b>, which is new fuel! Watch for grey atoms turning orange.</li>
+      <li>When the fuel runs low, real power plants stop and swap in fresh rods, usually every 1 to 2 years. In the lab, just press <b>🔄 Refuel</b>.</li>
     </ul>
   </div>
 </div>
@@ -435,6 +489,11 @@
   };
 
   let fuelKey = 'u235';
+  let mode = 'rods';       // 'rods' = atoms packed in fixed fuel rods, 'float' = atoms flying around
+  let fuelRods = [];       // fuel rod outlines (rods mode)
+  let startFuel = 1;       // fuel atoms in fresh rods, for the fuel-left gauge
+  let ROD_SPLIT_SCALE = 0.335;  // atoms in rods are packed tight, so each hit is a bit less likely to split
+  const ATOM_USES = 30;    // each fuel atom on screen stands for many real atoms, so it can split this many times
   let atoms = [], neutrons = [], flashes = [];
   let temp = 0;            // 0..1+ (1 = meltdown line)
   let hotTime = 0;
@@ -453,6 +512,18 @@
   const MW_MAX = 1500;
 
   const rand = (a, b) => a + Math.random() * (b - a);
+
+  // ---------- Power grid: the player chooses where the energy goes ----------
+  const BUILDINGS = [
+    { id: 'town', e: '🏠', name: 'Town', mw: 150, on: true },
+    { id: 'hospital', e: '🏥', name: 'Hospital', mw: 100, on: true },
+    { id: 'school', e: '🏫', name: 'School', mw: 50, on: true },
+    { id: 'factory', e: '🏭', name: 'Factory', mw: 200, on: false },
+    { id: 'trains', e: '🚆', name: 'Trains', mw: 150, on: false },
+    { id: 'stadium', e: '🏟️', name: 'Stadium', mw: 100, on: false }
+  ];
+  const demand = () => BUILDINGS.reduce((t, b) => t + (b.on ? b.mw : 0), 0);
+  let balancedFor = 0, bestBalanced = 0;
 
   // ---------- Parameters from sliders ----------
   const heatFactor = () => 0.45 + sliders.heat.value * 0.16;       // 0.61 .. 2.05
@@ -474,7 +545,50 @@
     };
   }
 
+  // ---------- Fuel rods (rods mode) ----------
+  const fuelRodCount = () => Math.max(3, Math.round(W / 150));
+  // Lay out atoms in fixed fuel rods. With keep=true the burn-up of the old rods carries over.
+  function layoutRods(keep) {
+    const old = keep ? atoms.map(a => ({ fuel: a.fuel, fuelKey: a.fuelKey, burned: a.burned, uses: a.uses ?? ATOM_USES })) : null;
+    const F = fuelRodCount();
+    const rw = Math.min(70, (W / F) * 0.5);
+    const sp = 30 - sliders.pressure.value * 1.2;          // atom spacing: more pressure = packed tighter
+    const cols = Math.max(1, Math.floor((rw - 6) / sp));
+    const rows = Math.max(3, Math.floor((H - 36) / sp));
+    fuelRods = []; atoms = [];
+    for (let j = 0; j < F; j++) {
+      const cx = W * (j + 0.5) / F;
+      fuelRods.push({ x: cx - rw / 2, y: 8, w: rw, h: H - 16 });
+      const x0 = cx - (cols - 1) * sp / 2, y0 = H / 2 - (rows - 1) * sp / 2;
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const a = { hx: x0 + c * sp, hy: y0 + r * sp, vx: 0, vy: 0, fixed: true,
+          fuel: Math.random() < purity(), fuelKey, spent: 0, burned: false, uses: ATOM_USES, wobble: rand(0, 6.28) };
+        if (old && old.length) {
+          const o = old[(Math.random() * old.length) | 0];
+          a.fuel = o.fuel; a.fuelKey = o.fuelKey; a.uses = o.uses;
+          if (o.burned) { a.burned = true; a.spent = Infinity; }
+        }
+        a.x = a.hx; a.y = a.hy;
+        atoms.push(a);
+      }
+    }
+    if (!keep) startFuel = Math.max(1, atoms.filter(a => a.fuel).length);
+    else startFuel = Math.max(1, Math.round(atoms.length * purity()));
+  }
+  function refuel() {
+    layoutRods(false);
+  }
+  const fuelLeft = () => {
+    if (mode !== 'rods') return 1;
+    let u = 0;
+    for (const a of atoms) if (a.fuel && !a.burned) u += a.uses;
+    return Math.min(1, u / (startFuel * ATOM_USES));
+  };
+
   function syncAtomCount() {
+    if (mode === 'rods') { layoutRods(atoms.length > 0); return; }
+    fuelRods = [];
+    if (atoms.length && atoms[0].fixed) atoms = [];
     const live = atoms.length;
     const target = atomTarget();
     if (live < target) for (let i = live; i < target; i++) atoms.push(makeAtom());
@@ -483,7 +597,8 @@
 
   function reshuffleFuel() {
     // Re-roll which atoms are fuel vs dud, and which fuel, without moving them.
-    for (const a of atoms) { a.fuel = Math.random() < purity(); a.fuelKey = fuelKey; }
+    for (const a of atoms) { if (a.burned) continue; a.fuel = Math.random() < purity(); a.fuelKey = fuelKey; }
+    if (mode === 'rods') startFuel = Math.max(1, Math.round(atoms.length * purity()));
   }
 
   function addNeutron(x, y, angle) {
@@ -495,6 +610,14 @@
 
   function fireNeutrons() {
     if (melted) return;
+    if (mode === 'rods' && fuelRods.length) {
+      // a neutron source in the middle of the core gets things going
+      for (let i = 0; i < 10; i++) {
+        const r = fuelRods[(Math.random() * fuelRods.length) | 0];
+        addNeutron(r.x + r.w / 2, rand(r.y + 20, r.y + r.h - 20));
+      }
+      return;
+    }
     for (let i = 0; i < 6; i++) addNeutron(12, H / 2 + rand(-40, 40), rand(-0.5, 0.5));
   }
 
@@ -503,12 +626,19 @@
     temp = 0; hotTime = 0; melted = false; power = 0;
     history = []; splitsWindow = []; growth = 1; lastCount = 0;
     els('meltdown').style.display = 'none';
-    syncAtomCount();
+    if (mode === 'rods') layoutRods(false); else syncAtomCount();
   }
 
   // ---------- Rods ----------
   function rodRects() {
     const rects = [];
+    const len0 = rodDepth * H;
+    if (mode === 'rods') {
+      // control rods hang in the water gaps between the fuel rods
+      const F = fuelRodCount();
+      for (let j = 0; j < F - 1; j++) rects.push({ x: W * (j + 1) / F - 12, y: 0, w: 24, h: len0 });
+      return rects;
+    }
     const ROD_COUNT = rodCount();
     const gap = W / ROD_COUNT;
     const len = rodDepth * H;
@@ -561,6 +691,13 @@
     // Atoms drift (thermal motion) and respawn
     const atomSpeed = 18 * hf;
     for (const a of atoms) {
+      if (a.fixed) {
+        // atoms in fuel rods stay put but jiggle more when hot
+        a.wobble += dt * (4 + hf * 6);
+        const j = 0.4 + hf * 0.9;
+        a.x = a.hx + Math.sin(a.wobble) * j; a.y = a.hy + Math.cos(a.wobble * 1.3) * j;
+        continue;
+      }
       if (a.spent > 0) {
         a.spent -= dt;
         if (a.spent <= 0) {
@@ -608,10 +745,11 @@
         const a = findHit(n);
         if (a) {
           if (a.fuel) {
-            if (Math.random() < FUELS[a.fuelKey].splitChance) {
+            if (Math.random() < FUELS[a.fuelKey].splitChance * (a.fixed ? ROD_SPLIT_SCALE * (1 - 0.7 * Math.min(1, temp)) * (1 - 0.6 * rodDepth - 0.35 * rodDepth ** 4) : 1)) {
               // Split!
-              a.spent = RESPAWN_DELAY;
               const f = FUELS[a.fuelKey];
+              if (a.fixed) { if (--a.uses <= 0) { a.burned = true; a.spent = Infinity; } }   // fuel rod atom slowly gets used up for good
+              else a.spent = RESPAWN_DELAY;
               const count = f.neutrons[Math.random() < 0.5 ? 0 : 1];
               for (let k = 0; k < count; k++) born.push([a.x, a.y]);
               flashes.push({ x: a.x, y: a.y, t: 0, color: f.color,
@@ -625,7 +763,11 @@
             }
           } else {
             // U-238: usually swallows the neutron
-            if (Math.random() < 0.7) { dead = true; a.flash = 0.3; }
+            if (Math.random() < 0.7) {
+              dead = true; a.flash = 0.3;
+              // In fuel rods, U-238 that swallows neutrons slowly turns into new plutonium fuel
+              if (a.fixed && Math.random() < 0.02) { a.fuel = true; a.fuelKey = 'pu239'; a.uses = ATOM_USES; }
+            }
             else bounce(n, a);
           }
         }
@@ -651,18 +793,24 @@
     // Temperature: heated by splits, cools over time
     while (splitsWindow.length && splitsWindow[0] < simTime - 1) splitsWindow.shift();
     power += (splitsWindow.length * MW_PER_SPLIT - power) * Math.min(1, dt * 2.5);
-    temp += heatAdded * 0.002;
+    temp += heatAdded * 0.0012;
     temp -= dt * (0.05 + temp * 0.12);
     temp = Math.max(0, temp);
     if (temp >= 1) { hotTime += dt; } else { hotTime = Math.max(0, hotTime - dt); }
     if (hotTime > 2.5 && !melted) meltdown();
+
+    // Grid balance: count how long supply stays within 15% of demand
+    const need = demand();
+    if (need > 0 && Math.abs(power - need) <= need * 0.15) {
+      balancedFor += dt; bestBalanced = Math.max(bestBalanced, balancedFor);
+    } else balancedFor = 0;
 
     // Growth tracking
     growthTimer += dt;
     if (growthTimer >= 0.5) {
       const c = neutrons.length;
       const g = lastCount > 0 ? c / lastCount : (c > 0 ? 2 : 1);
-      growth = growth * 0.6 + g * 0.4;
+      growth = growth * 0.75 + g * 0.25;
       lastCount = c; growthTimer = 0;
     }
 
@@ -692,18 +840,46 @@
   }
 
   // ---------- Drawing ----------
+  // Mix a fuel colour toward brown as the atom gets used up
+  function fade(hex, t) {
+    const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+    const b = [107, 90, 72];
+    return 'rgb(' + c.map((v, i) => Math.round(v + (b[i] - v) * t * 0.85)).join(',') + ')';
+  }
   function draw() {
     ctx.clearRect(0, 0, W, H);
     // floor tint gets redder when hot
     const glow = Math.min(1, temp);
-    ctx.fillStyle = `rgba(${40 + glow * 120}, ${20 + glow * 10}, ${30}, ${0.15 + glow * 0.35})`;
+    ctx.fillStyle = mode === 'rods'
+      ? `rgba(${20 + glow * 140}, ${60 - glow * 30}, ${110 - glow * 70}, ${0.28 + glow * 0.25})`   // water around the rods
+      : `rgba(${40 + glow * 120}, ${20 + glow * 10}, ${30}, ${0.15 + glow * 0.35})`;
     ctx.fillRect(0, 0, W, H);
+
+    // fuel rods: metal tubes standing in water
+    for (const r of fuelRods) {
+      ctx.fillStyle = 'rgba(148,163,184,.10)';
+      ctx.strokeStyle = 'rgba(203,213,225,.45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(r.x, r.y, r.w, r.h, 10);
+      ctx.fill(); ctx.stroke();
+    }
+    // used-up fuel: the leftover pieces (fission products) stay in the rod
+    if (mode === 'rods') {
+      ctx.fillStyle = '#6b5a48';
+      for (const a of atoms) {
+        if (!a.burned) continue;
+        ctx.beginPath(); ctx.arc(a.hx - 3, a.hy, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(a.hx + 3, a.hy + 1, 2.6, 0, Math.PI * 2); ctx.fill();
+      }
+    }
 
     // atoms
     for (const a of atoms) {
       if (a.spent > 0) continue;
       const wob = Math.sin(a.wobble) * 0.8;
-      const col = a.fuel ? FUELS[a.fuelKey].color : DUD_COLOR;
+      let col = a.fuel ? FUELS[a.fuelKey].color : DUD_COLOR;
+      if (a.fixed && a.fuel && a.uses < ATOM_USES) col = fade(col, 1 - a.uses / ATOM_USES);
       ctx.beginPath();
       ctx.arc(a.x, a.y, ATOM_R + wob * 0.4, 0, Math.PI * 2);
       ctx.fillStyle = col;
@@ -790,11 +966,12 @@
     if (melted) return 'meltdown';
     const n = neutrons.length;
     if (!started && n === 0) return 'start';
-    if (n === 0) return 'quiet';
+    const low = mode === 'rods' && fuelLeft() < 0.35;
+    if (n === 0) return low ? 'lowfuel' : 'quiet';
     if (n > MAX_NEUTRONS * 0.6 || temp > 0.75) return 'runaway';
     if (n < 15) return growth > 1.25 ? 'growing' : 'fizzling';
-    if (growth > 1.06) return 'growing';
-    if (growth < 0.92) return 'fizzling';
+    if (growth > 1.08) return 'growing';
+    if (growth < 0.9) return low ? 'lowfuel' : 'fizzling';
     return 'steady';
   }
   const STATES = {
@@ -810,6 +987,8 @@
       tip: 'Each split is causing <b>more than one</b> new split, so the number of neutrons keeps growing! That\'s a chain reaction. Push the <b>control rods</b> down a little to keep it steady.' },
     runaway:  { label: '🔥 Runaway! Too hot!', bg: '#991b1b',
       tip: 'It\'s running away! Too many splits make too much heat. Push the <b>control rods</b> down fast, or hit <b>SCRAM</b> for an emergency stop!' },
+    lowfuel:  { label: '⛽ Running out of fuel', bg: '#78350f',
+      tip: 'Most of the fuel atoms have split, and the leftover pieces (the brown bits) can\'t split again. Real reactors swap in fresh fuel every year or two. Press <b>🔄 Refuel</b>!' },
     meltdown: { label: '☢️ Meltdown', bg: '#7f1d1d',
       tip: 'The core overheated. Press <b>Reset</b> and try to find the "steady" spot.' }
   };
@@ -836,14 +1015,34 @@
       lastState = s;
     }
     els('ncount').textContent = neutrons.length;
+    if (mode === 'rods') {
+      const fl = fuelLeft();
+      els('fuelLeftVal').textContent = Math.round(fl * 100) + '%';
+      els('fuelLeftFill').style.width = (fl * 100) + '%';
+      els('fuelLeftFill').classList.toggle('low', fl < 0.35);
+    }
     // Power meter
     const mw = Math.round(power);
     const frac = Math.min(1, power / MW_MAX);
     els('mw').innerHTML = mw.toLocaleString() + ' <small>MW</small>';
     els('watts').textContent = (mw * 1e6).toLocaleString() + ' watts';
-    const homes = Math.round(mw * 800 / 1000) * 1000;
-    els('homes').textContent = mw < 1 ? 'Not making power yet'
-      : homes < 1000 ? 'Powers a small town' : '≈ ' + homes.toLocaleString() + ' homes';
+    const need = demand();
+    els('need').textContent = 'Need ' + need + ' MW';
+    const bal = els('balance');
+    let lit = false, dim = false;
+    if (need === 0) { bal.textContent = mw > 0 ? 'Nobody is using it!' : 'Switch on buildings'; bal.style.color = 'var(--muted)'; }
+    else if (power < need * 0.85) { bal.textContent = '🔌 Too little!'; bal.style.color = '#fbbf24'; dim = true; }
+    else if (power > need * 1.15) { bal.textContent = '⚠️ Too much!'; bal.style.color = '#f87171'; lit = true; }
+    else {
+      const stars = Math.floor(balancedFor / 10);
+      bal.textContent = '⚖️ Balanced ' + Math.floor(balancedFor) + 's ' + '⭐'.repeat(Math.min(3, stars));
+      bal.style.color = '#4ade80'; lit = true;
+    }
+    for (const b of BUILDINGS) {
+      const btn = els('b-' + b.id);
+      btn.classList.toggle('lit', b.on && lit);
+      btn.classList.toggle('dim', b.on && dim);
+    }
     els('needle').style.transform = 'rotate(' + (-90 + frac * 180) + 'deg)';
     const arc = els('powerArc');
     arc.setAttribute('stroke-dasharray', (frac * 150.8).toFixed(1) + ' 999');
@@ -858,7 +1057,7 @@
   function updateLabels() {
     const words = ['', 'freezing', 'cold', 'chilly', 'cool', 'mild', 'warm', 'hot', 'very hot', 'scorching', 'blazing'];
     els('heatVal').textContent = words[sliders.heat.value];
-    els('pressureVal').textContent = atomTarget() + ' atoms';
+    els('pressureVal').textContent = atoms.length + ' atoms';
     els('purityVal').textContent = sliders.purity.value + '% fuel';
     els('rodsVal').textContent = sliders.rods.value == 0 ? 'all the way out' : sliders.rods.value == 100 ? 'all the way in' : sliders.rods.value + '% in';
     els('fuelInfo').textContent = FUELS[fuelKey].info;
@@ -883,15 +1082,31 @@
   sliders.pressure.oninput = () => { syncAtomCount(); updateLabels(); };
   sliders.purity.oninput = () => { reshuffleFuel(); updateLabels(); };
   sliders.rods.oninput = () => { rodTarget = sliders.rods.value / 100; updateLabels(); };
-  document.querySelectorAll('.fuel-pick button').forEach(b => {
+  document.querySelectorAll('[data-fuel]').forEach(b => {
     b.onclick = () => {
-      document.querySelectorAll('.fuel-pick button').forEach(x => x.classList.remove('active'));
+      document.querySelectorAll('[data-fuel]').forEach(x => x.classList.remove('active'));
       b.classList.add('active');
       fuelKey = b.dataset.fuel;
-      for (const a of atoms) a.fuelKey = fuelKey;
+      if (mode === 'rods') refuel();            // load fresh rods made of the new fuel
+      else for (const a of atoms) a.fuelKey = fuelKey;
       updateLabels();
     };
   });
+  function setMode(m) {
+    mode = m;
+    document.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('active', x.dataset.mode === m));
+    els('fuelLeftRow').style.display = m === 'rods' ? '' : 'none';
+    atoms = []; neutrons = []; flashes = []; lastState = '';
+    reset();
+    updateLabels();
+  }
+  document.querySelectorAll('[data-mode]').forEach(b => { b.onclick = () => setMode(b.dataset.mode); });
+  els('bld').innerHTML = BUILDINGS.map(b =>
+    `<button id="b-${b.id}" class="${b.on ? 'on' : ''}" title="${b.name} needs ${b.mw} MW"><span class="e">${b.e}</span><span class="t">${b.name}<small>${b.mw} MW</small></span></button>`).join('');
+  for (const b of BUILDINGS) els('b-' + b.id).onclick = () => {
+    b.on = !b.on; els('b-' + b.id).classList.toggle('on', b.on); balancedFor = 0;
+  };
+  els('refuel').onclick = () => { refuel(); updateLabels(); };
 
   // ---------- Main loop ----------
   let last = performance.now();
@@ -907,9 +1122,10 @@
   window.__sim = {
     step, fire: () => { started = true; fireNeutrons(); }, reset,
     get neutrons() { return neutrons.length; }, get temp() { return temp; },
-    get melted() { return melted; }, get power() { return power; }, state: currentState,
+    get melted() { return melted; }, get power() { return power; }, get balancedFor() { return balancedFor; }, state: currentState,
     set: (k, v) => { sliders[k].value = v; sliders[k].oninput(); rodDepth = rodTarget; },
-    fuel: k => document.querySelector(`[data-fuel=${k}]`).click()
+    fuel: k => document.querySelector(`[data-fuel=${k}]`).click(),
+    mode: m => setMode(m), scale: v => { ROD_SPLIT_SCALE = v; }, get fuelLeft() { return fuelLeft(); }, get atoms() { return atoms.length; }
   };
 
   function fitRoom() {
