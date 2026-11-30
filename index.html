@@ -318,7 +318,8 @@
       <div id="fuelInfo"></div>
       <div class="legend">
         <span><span class="dot" style="background:var(--u238)"></span>U-238 (dud)</span>
-        <span><span class="dot" style="background:var(--neutron)"></span>Neutron</span>
+        <span><span class="dot" style="background:var(--neutron)"></span>Slow neutron</span>
+        <span id="fastLegend"><span class="dot" style="background:#bfdbfe"></span>Fast neutron</span>
       </div>
     </div>
 
@@ -342,7 +343,7 @@
         </div>
         <div class="slider">
           <label for="rods">⬇️ Control rods <span id="rodsVal"></span></label>
-          <input id="rods" type="range" min="0" max="100" value="65">
+          <input id="rods" type="range" min="0" max="100" value="45">
           <small>Rods soak up neutrons and slow it down</small>
         </div>
       </div>
@@ -444,6 +445,7 @@
     <p>In a real reactor the uranium isn't floating around. It's packed into small pellets, stacked inside long metal <b>fuel rods</b>,
        which stand in water. The water carries the heat away and also slows the neutrons down so they split atoms more easily.</p>
     <ul>
+      <li>New neutrons shoot out <b>fast</b> (pale blue) and zip straight past atoms. They have to bounce through the <b>water</b> between the rods to slow down (yellow) before they can split another atom. The <b>control rods</b> hang in that water and catch neutrons on the way. That's why pulling the rods up only speeds things up where the rods have moved out of the way.</li>
       <li>Each split uses up a little fuel. Used atoms fade and turn into <b>brown leftovers</b> (fission products) that can't split again.</li>
       <li>Some uranium-238 that swallows a neutron slowly turns into <b>plutonium-239</b>, which is new fuel! Watch for grey atoms turning orange.</li>
       <li>When the fuel runs low, real power plants stop and swap in fresh rods, usually every 1 to 2 years. In the lab, just press <b>🔄 Refuel</b>.</li>
@@ -492,13 +494,17 @@
   let mode = 'rods';       // 'rods' = atoms packed in fixed fuel rods, 'float' = atoms flying around
   let fuelRods = [];       // fuel rod outlines (rods mode)
   let startFuel = 1;       // fuel atoms in fresh rods, for the fuel-left gauge
-  let ROD_SPLIT_SCALE = 0.38, FB = 0.8;  // atoms in rods are packed tight, so each hit is a bit less likely to split
+  let ROD_SPLIT_SCALE = 1.4, FB = 0.8, ZG = 1.2;  // atoms in rods are packed tight, so each hit is a bit less likely to split
   // Each fuel atom on screen stands for many real atoms, so it can split many times before it's used up.
   // Smaller screens have fewer atoms, so each one lasts longer: fuel lasts several minutes everywhere.
   let ATOM_USES = 140;
   const usesForScreen = () => Math.round(140 * Math.min(3, Math.max(1, (900 * 560) / (W * H))));
   let sourceTimer = 0;
-  let fuelHeat = 0;        // fast-reacting fuel temperature: hotter fuel splits a bit less, which keeps the reaction steady
+  // Each fuel rod is split into a few sections, each with its own fuel temperature.
+  // A hot section splits a bit less (real fuel does this too), which keeps the reaction steady.
+  const BANDS = 6;
+  let CR_W = 40, PASS = 0.8, MOD_DIST = 50;   // MOD_DIST: px of water a fast neutron needs to slow down   // control rod width in rods mode; chance a neutron slips past a fuel atom it doesn't split
+  let zoneHeat = new Float32Array(1);
   let atoms = [], neutrons = [], flashes = [];
   let temp = 0;            // 0..1+ (1 = meltdown line)
   let hotTime = 0;
@@ -575,9 +581,11 @@
           if (o.burned) { a.burned = true; a.spent = Infinity; }
         }
         a.x = a.hx; a.y = a.hy;
+        a.zone = j * BANDS + Math.min(BANDS - 1, Math.floor(r * BANDS / rows));
         atoms.push(a);
       }
     }
+    zoneHeat = new Float32Array(F * BANDS);
     if (!keep) startFuel = Math.max(1, atoms.filter(a => a.fuel).length);
     else startFuel = Math.max(1, Math.round(atoms.length * purity()));
   }
@@ -611,7 +619,10 @@
     if (neutrons.length >= MAX_NEUTRONS) return;
     const a = angle ?? rand(0, Math.PI * 2);
     const sp = 170 * heatFactor() * rand(0.85, 1.15);
-    neutrons.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: NEUTRON_LIFE * rand(0.8, 1.2), skip: null });
+    // In rods mode new neutrons are born FAST. They must slow down in the water before they can split U-235 or Pu-239.
+    const fast = mode === 'rods';
+    const k = fast ? 1.6 : 1;
+    neutrons.push({ x, y, vx: Math.cos(a) * sp * k, vy: Math.sin(a) * sp * k, life: NEUTRON_LIFE * rand(0.8, 1.2), skip: null, fast, water: 0 });
   }
 
   function fireNeutrons() {
@@ -629,7 +640,7 @@
 
   function reset() {
     atoms = []; neutrons = []; flashes = [];
-    temp = 0; hotTime = 0; melted = false; power = 0; fuelHeat = 0;
+    temp = 0; hotTime = 0; melted = false; power = 0; zoneHeat.fill(0);
     history = []; splitsWindow = []; growth = 1; lastCount = 0;
     els('meltdown').style.display = 'none';
     if (mode === 'rods') layoutRods(false); else syncAtomCount();
@@ -642,7 +653,7 @@
     if (mode === 'rods') {
       // control rods hang in the water gaps between the fuel rods
       const F = fuelRodCount();
-      for (let j = 0; j < F - 1; j++) rects.push({ x: W * (j + 1) / F - 12, y: 0, w: 24, h: len0 });
+      for (let j = 0; j < F - 1; j++) rects.push({ x: W * (j + 1) / F - CR_W / 2, y: 0, w: CR_W, h: len0 });
       return rects;
     }
     const ROD_COUNT = rodCount();
@@ -748,12 +759,27 @@
         }
         if (dead) break;
 
+        if (n.fast) {
+          // count distance travelled through water (outside the fuel rods)
+          let inFuel = false;
+          for (const fr of fuelRods) if (n.x > fr.x && n.x < fr.x + fr.w && n.y > fr.y && n.y < fr.y + fr.h) { inFuel = true; break; }
+          if (!inFuel) {
+            n.water += Math.hypot(n.vx, n.vy) * dt / sub;
+            if (n.water > MOD_DIST) { n.fast = false; n.vx /= 1.6; n.vy /= 1.6; }
+          }
+        }
+
         const a = findHit(n);
-        if (a) {
+        if (a && n.fast) {
+          // fast neutrons zip straight past atoms (U-238 grabs one now and then)
+          if (!a.fuel && Math.random() < 0.15) { dead = true; a.flash = 0.3; }
+          else n.skip = a;
+        } else if (a) {
           if (a.fuel) {
-            if (Math.random() < FUELS[a.fuelKey].splitChance * (a.fixed ? ROD_SPLIT_SCALE * (1 - FB * Math.min(1.2, fuelHeat)) * (1 - 0.6 * rodDepth - 0.35 * rodDepth ** 4) : 1)) {
+            if (Math.random() < FUELS[a.fuelKey].splitChance * (a.fixed ? ROD_SPLIT_SCALE * (1 - FB * Math.min(1.2, zoneHeat[a.zone])) : 1)) {
               // Split!
               const f = FUELS[a.fuelKey];
+              if (a.fixed) zoneHeat[a.zone] += ZG;
               if (a.fixed) { if (--a.uses <= 0) { a.burned = true; a.spent = Infinity; } }   // fuel rod atom slowly gets used up for good
               else a.spent = RESPAWN_DELAY;
               const count = f.neutrons[Math.random() < 0.5 ? 0 : 1];
@@ -763,6 +789,8 @@
               splitsWindow.push(simTime);
               heatAdded += 1;
               dead = true;
+            } else if (a.fixed && Math.random() < PASS) {
+              n.skip = a;   // slips past this atom and keeps going
             } else {
               // bounce off
               bounce(n, a);
@@ -788,7 +816,7 @@
     if (mode === 'rods' && started && fuelRods.length) {
       sourceTimer -= dt;
       while (sourceTimer <= 0) {
-        sourceTimer += 0.05;
+        sourceTimer += 0.5;
         const r = fuelRods[(Math.random() * fuelRods.length) | 0];
         addNeutron(r.x + r.w / 2, rand(r.y + 20, r.y + r.h - 20));
       }
@@ -809,7 +837,7 @@
     // Temperature: heated by splits, cools over time
     while (splitsWindow.length && splitsWindow[0] < simTime - 3) splitsWindow.shift();
     power += (splitsWindow.length / 3 * MW_PER_SPLIT - power) * Math.min(1, dt * 1.0);
-    fuelHeat += heatAdded * 0.032 - fuelHeat * Math.min(1, dt * 4);
+    for (let z = 0; z < zoneHeat.length; z++) zoneHeat[z] -= zoneHeat[z] * Math.min(1, dt * 4);
     temp += heatAdded * 0.0016;
     temp -= dt * (0.05 + temp * 0.12);
     temp = Math.max(0, temp);
@@ -933,10 +961,14 @@
     }
 
     // neutrons
+    // fast neutrons (not slowed by water yet) are drawn pale blue
+    ctx.fillStyle = '#bfdbfe';
+    for (const n of neutrons) if (n.fast) { ctx.beginPath(); ctx.arc(n.x, n.y, 2, 0, Math.PI * 2); ctx.fill(); }
     ctx.fillStyle = '#fde047';
     ctx.shadowColor = '#fde047';
     ctx.shadowBlur = neutrons.length < 400 ? 8 : 0;
     for (const n of neutrons) {
+      if (n.fast) continue;
       ctx.beginPath();
       ctx.arc(n.x, n.y, NEUTRON_R, 0, Math.PI * 2);
       ctx.fill();
@@ -1113,6 +1145,7 @@
     mode = m;
     document.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('active', x.dataset.mode === m));
     els('fuelLeftRow').style.display = m === 'rods' ? '' : 'none';
+    els('fastLegend').style.display = m === 'rods' ? '' : 'none';
     atoms = []; neutrons = []; flashes = []; lastState = '';
     reset();
     updateLabels();
@@ -1142,7 +1175,7 @@
     get melted() { return melted; }, get power() { return power; }, get balancedFor() { return balancedFor; }, state: currentState,
     set: (k, v) => { sliders[k].value = v; sliders[k].oninput(); rodDepth = rodTarget; },
     fuel: k => document.querySelector(`[data-fuel=${k}]`).click(),
-    mode: m => setMode(m), scale: v => { ROD_SPLIT_SCALE = v; }, fb: v => { FB = v; }, get fuelLeft() { return fuelLeft(); }, get atoms() { return atoms.length; }
+    mode: m => setMode(m), mod: v => { MOD_DIST = v; }, scale: v => { ROD_SPLIT_SCALE = v; }, fb: v => { FB = v; }, zg: v => { ZG = v; }, crw: v => { CR_W = v; }, pass: v => { PASS = v; }, get fuelLeft() { return fuelLeft(); }, get atoms() { return atoms.length; }
   };
 
   function fitRoom() {
